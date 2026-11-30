@@ -371,3 +371,7 @@
         transition: none;
     }
 }
+
+.form-control::placeholder{
+    color: #ffffff6b;
+}
