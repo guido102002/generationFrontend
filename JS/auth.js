@@ -12,6 +12,18 @@
     const USUARIOS_KEY = "tbc_usuarios"; // lista de usuarios registrados
     const SESION_KEY = "tbc_sesion"; // correo del usuario con sesión activa
 
+    /* [ADMIN] Cuenta de administrador. Se crea sola si no existe.
+       Cámbiala aquí si el equipo quiere otras credenciales. */
+    const ADMIN_POR_DEFECTO = {
+        id: 1,
+        nombre: "Administrador",
+        telefono: "3015047928",
+        email: "admin@tripsbarber.com",
+        password: "Admin2026",
+        rol: "admin",
+        fechaRegistro: "2026-01-01T00:00:00.000Z",
+    };
+
     /*localStorage*/
     function leerUsuarios() {
         try {
@@ -34,6 +46,20 @@
         }
     }
 
+    /* [ADMIN] Garantiza que exista la cuenta de administrador */
+    function asegurarAdmin() {
+        const usuarios = leerUsuarios();
+        const indice = usuarios.findIndex((u) => u.email === ADMIN_POR_DEFECTO.email);
+
+        if (indice === -1) {
+            usuarios.unshift({ ...ADMIN_POR_DEFECTO });
+            guardarUsuarios(usuarios);
+        } else if (usuarios[indice].rol !== "admin") {
+            usuarios[indice] = { ...ADMIN_POR_DEFECTO };
+            guardarUsuarios(usuarios);
+        }
+    }
+
     function usuarioActivo() {
         try {
             const correo = localStorage.getItem(SESION_KEY);
@@ -47,6 +73,14 @@
     function haySesion() {
         return usuarioActivo() !== null;
     }
+
+    /* [ADMIN] true si la sesión activa es de un administrador */
+    function esAdmin() {
+        const usuario = usuarioActivo();
+        return Boolean(usuario && usuario.rol === "admin");
+    }
+
+    asegurarAdmin();
 
     /* ---------- Validaciones*/
     const REGEX_NOMBRE = /^\p{L}[\p{L}'’.-]*(\s+\p{L}[\p{L}'’.-]*)+$/u;
@@ -213,7 +247,8 @@
     /* ---------- Controlador del modal*/
     let modal = null;
     let els = {};
-    let estado = { autenticado: false, alAutenticar: null, alCancelar: null };
+    /* [ADMIN] soloAdmin: el login solo acepta cuentas con rol "admin" */
+    let estado = { autenticado: false, alAutenticar: null, alCancelar: null, soloAdmin: false };
 
     function marcar(input, mensaje) {
         const grupo = input.closest(".tbc-campo");
@@ -296,6 +331,7 @@
             telefono: normalizarTelefono(els.regTelefono.value),
             email: els.regEmail.value.trim().toLowerCase(),
             password: els.regPassword.value,
+            rol: "cliente", // [ADMIN] todo registro público es cliente
             fechaRegistro: new Date().toISOString(),
         };
 
@@ -334,6 +370,12 @@
 
         if (!usuario || usuario.password !== els.logPassword.value) {
             mostrarMensaje("Correo o contraseña incorrectos.", "error");
+            return;
+        }
+
+        /* [ADMIN] En el panel de administrador solo entran cuentas con rol admin */
+        if (estado.soloAdmin && usuario.rol !== "admin") {
+            mostrarMensaje("Esta cuenta no tiene permisos de administrador.", "error");
             return;
         }
 
@@ -441,7 +483,7 @@
         /* al cerrarse, continúa el flujo de reserva o cancela */
         raiz.addEventListener("hidden.bs.modal", () => {
             const { autenticado, alAutenticar, alCancelar } = estado;
-            estado = { autenticado: false, alAutenticar: null, alCancelar: null };
+            estado = { autenticado: false, alAutenticar: null, alCancelar: null, soloAdmin: false };
             const siguiente = autenticado ? alAutenticar : alCancelar;
             if (typeof siguiente === "function") siguiente();
         });
@@ -453,16 +495,24 @@
     function abrirLogin(opciones = {}) {
         if (!construirModal()) return;
 
+        const soloAdmin = Boolean(opciones.soloAdmin);
+
         estado = {
             autenticado: false,
             alAutenticar: opciones.alAutenticar || null,
             alCancelar: opciones.alCancelar || null,
+            soloAdmin,
         };
 
         limpiarFormulario(els.loginForm);
         limpiarFormulario(els.registroForm);
         actualizarReglasPassword();
-        mostrarPestana(opciones.pestana === "registro" ? "registro" : "login");
+
+        /* [ADMIN] En modo administrador no se muestra el registro */
+        els.raiz.querySelector(".tbc-auth-tabs").classList.toggle("d-none", soloAdmin);
+        els.raiz.querySelectorAll(".tbc-auth-cambio").forEach((p) => p.classList.toggle("d-none", soloAdmin));
+
+        mostrarPestana(!soloAdmin && opciones.pestana === "registro" ? "registro" : "login");
         mostrarMensaje(opciones.mensaje || "", "info");
         modal.show();
     }
@@ -520,7 +570,7 @@
         if (event.key === SESION_KEY || event.key === USUARIOS_KEY) renderNavbar();
     });
 
-    window.TBCAuth = { abrirLogin, haySesion, usuarioActivo, cerrarSesion };
+    window.TBCAuth = { abrirLogin, haySesion, esAdmin, usuarioActivo, cerrarSesion };
 
     document.addEventListener("DOMContentLoaded", renderNavbar);
 })();

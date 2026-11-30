@@ -3,6 +3,7 @@
 
     const CARRITO_KEY = "tbc_carrito";
     const SERVICIOS_KEY = "tbc_servicios";
+    const RESERVAS_KEY = "tbc_reservas"; // [RESERVAS] lista de reservas confirmadas (la lee el calendario del admin)
     const WHATSAPP_NUMERO = "573015047928";
 
     function escapeHTML(texto) {
@@ -70,6 +71,45 @@
         } catch (err) {
             console.error("No se pudieron leer los servicios:", err);
             return [];
+        }
+    }
+
+    /* [RESERVAS] Lee la lista de reservas confirmadas */
+    function leerReservas() {
+        try {
+            const guardado = localStorage.getItem(RESERVAS_KEY);
+            if (!guardado) return [];
+            const datos = JSON.parse(guardado);
+            return Array.isArray(datos) ? datos : [];
+        } catch (err) {
+            console.error("No se pudieron leer las reservas:", err);
+            return [];
+        }
+    }
+
+    /* [RESERVAS] Agrega una reserva a la lista. Evita duplicados exactos
+       (mismo cliente, fecha, hora, sede y servicios), por ejemplo si se
+       presiona "Confirmar reserva" dos veces seguidas. */
+    function guardarReserva(reserva) {
+        const firma = (r) =>
+            [
+                r.cliente && r.cliente.correo,
+                r.fecha,
+                r.hora,
+                r.sede,
+                (r.servicios || []).map((s) => s.nombre).sort().join("|"),
+            ].join("#");
+
+        const reservas = leerReservas();
+        if (reservas.some((r) => firma(r) === firma(reserva))) return false;
+
+        reservas.push(reserva);
+        try {
+            localStorage.setItem(RESERVAS_KEY, JSON.stringify(reservas));
+            return true;
+        } catch (err) {
+            console.error("No se pudo guardar la reserva:", err);
+            return false;
         }
     }
 
@@ -633,6 +673,32 @@
                 };
                 guardarCarrito(datos);
                 actualizarBadge();
+
+                /* [RESERVAS] Guarda la reserva en la lista que lee el calendario del admin */
+                const sesion =
+                    window.TBCAuth && window.TBCAuth.usuarioActivo
+                        ? window.TBCAuth.usuarioActivo()
+                        : null;
+                const serviciosReserva = serviciosEnriquecidos(carrito);
+
+                guardarReserva({
+                    id: Date.now(),
+                    fecha: datos.fecha,
+                    hora: datos.hora,
+                    sede: datos.sede,
+                    barbero: datos.barbero || "Cualquiera",
+                    servicios: serviciosReserva,
+                    total: serviciosReserva.reduce((suma, s) => suma + (Number(s.precio) || 0), 0),
+                    duracion: serviciosReserva.reduce((suma, s) => suma + (Number(s.duracion) || 0), 0),
+                    cliente: {
+                        nombre: (sesion && sesion.nombre) || datos.nombre || "",
+                        correo: (sesion && sesion.email) || datos.correo || "",
+                        telefono: (sesion && sesion.telefono) || "",
+                    },
+                    observacion: datos.observacion,
+                    estado: "confirmada",
+                    creadaEn: new Date().toISOString(),
+                });
 
                 const horaTexto =
                     els.hora && els.hora.selectedIndex >= 0
