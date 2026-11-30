@@ -374,4 +374,5 @@
 
 .form-control::placeholder{
     color: #ffffff6b;
+    opacity: 1;
 }
