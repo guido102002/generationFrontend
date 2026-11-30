@@ -1,0 +1,295 @@
+/* =========================================================
+   calendario.css — Calendario de reservas (panel de administrador)
+   Usa las variables de styles.css (--gold, --card-surface, etc.)
+   ========================================================= */
+
+/* Filtro de sede (arriba a la derecha) */
+.cal-filtro {
+    min-width: 210px;
+}
+
+.cal-filtro .form-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.3rem;
+}
+
+.cal-filtro .form-select {
+    background-color: var(--bg-black);
+    border: 1.5px solid var(--dark-grey);
+    color: var(--grey-light);
+    border-radius: 8px;
+    color-scheme: dark;
+}
+
+.cal-filtro .form-select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px var(--gold-glow);
+}
+
+/* Barra superior del calendario */
+.cal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.admin-card .cal-toolbar h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    text-transform: capitalize;
+}
+
+.cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.cal-nav-btn {
+    background: transparent;
+    border: 1px solid var(--gold-dark);
+    color: var(--gold);
+    border-radius: 8px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.cal-nav-btn:hover,
+.cal-nav-btn:focus-visible {
+    background: var(--gold);
+    color: #121212;
+    outline: none;
+}
+
+/* Cuadrícula */
+.cal-semana,
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.cal-semana {
+    margin-bottom: 6px;
+}
+
+.cal-semana span {
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+}
+
+.cal-vacio {
+    min-height: 96px;
+}
+
+.cal-dia {
+    position: relative;
+    min-height: 96px;
+    padding: 0.4rem 0.45rem;
+    text-align: left;
+    background: var(--bg-black);
+    border: 1px solid var(--dark-grey);
+    border-radius: 10px;
+    color: var(--grey-light);
+    cursor: pointer;
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.cal-dia:hover,
+.cal-dia:focus-visible {
+    border-color: var(--gold-dark);
+    background: rgba(212, 169, 90, 0.06);
+    outline: none;
+}
+
+.cal-dia.es-hoy .cal-num {
+    background: var(--gold);
+    color: #121212;
+}
+
+.cal-dia.con-reservas {
+    border-color: rgba(212, 169, 90, 0.35);
+}
+
+.cal-dia.seleccionado {
+    background: rgba(212, 169, 90, 0.14);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.cal-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    border-radius: 50px;
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.cal-cuenta {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 50px;
+    background: var(--gold);
+    color: #121212;
+    font-family: var(--font-heading);
+    font-size: 0.68rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cal-chips {
+    display: block;
+    margin-top: 0.2rem;
+}
+
+.cal-chip {
+    display: block;
+    margin-top: 3px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: var(--gold);
+    background: rgba(212, 169, 90, 0.12);
+    border: 1px solid rgba(212, 169, 90, 0.3);
+    border-radius: 50px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-mas {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: var(--grey);
+    opacity: 0.8;
+}
+
+.cal-resumen {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: var(--grey-light);
+    text-transform: none;
+}
+
+/* Detalle del día */
+.cal-vacio-texto {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--grey);
+    opacity: 0.8;
+    margin: 0;
+}
+
+.cal-reserva {
+    background: var(--bg-black);
+    border: 1px solid var(--dark-grey);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 0.8rem 0.95rem;
+    margin-bottom: 0.75rem;
+}
+
+.cal-reserva:last-child {
+    margin-bottom: 0;
+}
+
+.cal-reserva-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.cal-hora {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    color: var(--gold);
+}
+
+.cal-linea {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: 0.2rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--grey-light);
+    overflow-wrap: anywhere;
+}
+
+.cal-linea i {
+    color: var(--gold-dark);
+    margin-top: 0.15rem;
+}
+
+.cal-cliente {
+    font-weight: 600;
+    color: var(--grey);
+}
+
+.cal-contacto {
+    font-size: 0.78rem;
+    opacity: 0.85;
+}
+
+.cal-total {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.cal-obs {
+    font-style: italic;
+    opacity: 0.9;
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .cal-dia,
+    .cal-vacio {
+        min-height: 58px;
+    }
+
+    .cal-chips {
+        display: none; /* en pantallas chicas solo se ve el contador */
+    }
+
+    .cal-cuenta {
+        top: auto;
+        bottom: 4px;
+        right: 4px;
+    }
+}
