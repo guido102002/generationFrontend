@@ -376,3 +376,34 @@
     color: #ffffff6b;
     opacity: 1;
 }
+/* ---------- Módulo Barberos ---------- */
+.admin-card .form-check-input {
+    width: 2.4em;
+    height: 1.25em;
+    padding: 0;
+    margin-top: 0.15em;
+    background-color: var(--bg-black);
+    border: 1.5px solid var(--dark-grey);
+    cursor: pointer;
+}
+
+.admin-card .form-check-input:checked {
+    background-color: var(--gold);
+    border-color: var(--gold);
+}
+
+.admin-card .form-check-input:focus {
+    box-shadow: 0 0 10px var(--gold-glow);
+    border-color: var(--gold);
+}
+
+.admin-card .form-check-label {
+    font-size: 0.85rem;
+    color: var(--grey-light);
+}
+
+.badge-inactivo {
+    color: var(--grey);
+    border-color: rgba(248, 237, 222, 0.25);
+    background: rgba(248, 237, 222, 0.05);
+}
