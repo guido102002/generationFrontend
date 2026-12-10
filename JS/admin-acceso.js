@@ -2,7 +2,7 @@
    admin-acceso.js — Acceso al panel de administrador
    - Pide login (el mismo modal de auth.js) y solo deja entrar
      a cuentas con rol "admin".
-   - Cambia entre las vistas Servicios / Calendario.
+   - Cambia entre las vistas Servicios / Calendario / Barberos.
    ========================================================= */
 (() => {
     "use strict";
@@ -16,19 +16,24 @@
     const vistas = {
         servicios: document.getElementById("vista-servicios"),
         calendario: document.getElementById("vista-calendario"),
+        barberos: document.getElementById("vista-barberos"),
     };
     const enlaces = document.querySelectorAll(".admin-menu a[data-vista]");
 
     /* ---------- Vistas ---------- */
     function vistaDesdeHash() {
-        return window.location.hash === "#calendario" ? "calendario" : "servicios";
+        const hash = window.location.hash;
+        if (hash === "#calendario") return "calendario";
+        if (hash === "#barberos") return "barberos";
+        return "servicios";
     }
 
     function activarVista(nombre) {
-        const vista = nombre === "calendario" ? "calendario" : "servicios";
+        const vista = nombre === "calendario" || nombre === "barberos" ? nombre : "servicios";
 
-        vistas.servicios.hidden = vista !== "servicios";
-        vistas.calendario.hidden = vista !== "calendario";
+        Object.entries(vistas).forEach(([clave, nodo]) => {
+            if (nodo) nodo.hidden = clave !== vista;
+        });
 
         enlaces.forEach((a) => {
             const activo = a.dataset.vista === vista;
@@ -39,6 +44,9 @@
 
         /* Al abrir el calendario se vuelve a leer tbc_reservas */
         if (vista === "calendario" && window.TBCCalendario) window.TBCCalendario.render();
+
+        /* Al abrir Barberos se vuelve a pedir la lista al backend */
+        if (vista === "barberos" && window.TBCBarberosAdmin) window.TBCBarberosAdmin.cargar();
     }
 
     window.addEventListener("hashchange", () => {
