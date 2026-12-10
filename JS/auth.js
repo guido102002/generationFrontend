@@ -12,75 +12,9 @@
     const USUARIOS_KEY = "tbc_usuarios"; // lista de usuarios registrados
     const SESION_KEY = "tbc_sesion"; // correo del usuario con sesión activa
 
-    /* [ADMIN] Cuenta de administrador. Se crea sola si no existe.
-       Cámbiala aquí si el equipo quiere otras credenciales. */
-    const ADMIN_POR_DEFECTO = {
-        id: 1,
-        nombre: "Administrador",
-        telefono: "3015047928",
-        email: "admin@tripsbarber.com",
-        password: "Admin2026",
-        rol: "admin",
-        fechaRegistro: "2026-01-01T00:00:00.000Z",
-    };
-
-    /*localStorage*/
-    function leerUsuarios() {
-        try {
-            const guardado = localStorage.getItem(USUARIOS_KEY);
-            const datos = guardado ? JSON.parse(guardado) : [];
-            return Array.isArray(datos) ? datos : [];
-        } catch (err) {
-            console.error("No se pudieron leer los usuarios:", err);
-            return [];
-        }
-    }
-
-    function guardarUsuarios(lista) {
-        try {
-            localStorage.setItem(USUARIOS_KEY, JSON.stringify(lista));
-            return true;
-        } catch (err) {
-            console.error("No se pudieron guardar los usuarios:", err);
-            return false;
-        }
-    }
-
-    /* [ADMIN] Garantiza que exista la cuenta de administrador */
-    function asegurarAdmin() {
-        const usuarios = leerUsuarios();
-        const indice = usuarios.findIndex((u) => u.email === ADMIN_POR_DEFECTO.email);
-
-        if (indice === -1) {
-            usuarios.unshift({ ...ADMIN_POR_DEFECTO });
-            guardarUsuarios(usuarios);
-        } else if (usuarios[indice].rol !== "admin") {
-            usuarios[indice] = { ...ADMIN_POR_DEFECTO };
-            guardarUsuarios(usuarios);
-        }
-    }
-
-    function usuarioActivo() {
-        try {
-            const correo = localStorage.getItem(SESION_KEY);
-            if (!correo) return null;
-            return leerUsuarios().find((u) => u.email === correo) || null;
-        } catch (err) {
-            return null;
-        }
-    }
-
-    function haySesion() {
-        return usuarioActivo() !== null;
-    }
-
-    /* [ADMIN] true si la sesión activa es de un administrador */
-    function esAdmin() {
-        const usuario = usuarioActivo();
-        return Boolean(usuario && usuario.rol === "admin");
-    }
-
-    asegurarAdmin();
+    const usuarioActivo = () => window.TBCApi.sesion()?.usuario || null;
+    const haySesion = () => usuarioActivo() !== null;
+    const esAdmin = () => usuarioActivo()?.rol === "ADMIN";
 
     /* ---------- Validaciones*/
     const REGEX_NOMBRE = /^\p{L}[\p{L}'’.-]*(\s+\p{L}[\p{L}'’.-]*)+$/u;
@@ -121,12 +55,6 @@
             if (!v) return "Escribe tu correo electrónico.";
             if (!REGEX_EMAIL.test(v)) return "Escribe un correo válido (ej. nombre@correo.com).";
             return "";
-        },
-        emailNuevo(valor) {
-            const base = validar.email(valor);
-            if (base) return base;
-            const existe = leerUsuarios().some((u) => u.email === valor.trim().toLowerCase());
-            return existe ? "Este correo ya está registrado. Inicia sesión." : "";
         },
         password(valor) {
             if (!valor) return "Escribe una contraseña.";
@@ -297,14 +225,14 @@
         });
     }
 
-    /* en el registro valida, crea el objeto JSON del usuario y lo guarda */
-    function enviarRegistro(event) {
+    /* en el registro valida y envía los datos al backend */
+    async function enviarRegistro(event) {
         event.preventDefault();
 
         const campos = [
             [els.regNombre, validar.nombre],
             [els.regTelefono, validar.telefono],
-            [els.regEmail, validar.emailNuevo],
+            [els.regEmail, validar.email],
             [els.regPassword, validar.password],
         ];
 
@@ -324,35 +252,23 @@
             return;
         }
 
-        /* objeto JSON con los campos del usuario */
-        const usuario = {
-            id: Date.now(),
-            nombre: els.regNombre.value.trim().replace(/\s+/g, " "),
-            telefono: normalizarTelefono(els.regTelefono.value),
-            email: els.regEmail.value.trim().toLowerCase(),
-            password: els.regPassword.value,
-            rol: "cliente", // [ADMIN] todo registro público es cliente
-            fechaRegistro: new Date().toISOString(),
-        };
-
-        const usuarios = leerUsuarios();
-        usuarios.push(usuario);
-
-        if (!guardarUsuarios(usuarios)) {
-            mostrarMensaje("No se pudo guardar tu cuenta. Revisa que el navegador permita almacenamiento.", "error");
-            return;
-        }
-
+        const email = els.regEmail.value.trim().toLowerCase();
+        try {
+            await window.TBCApi.pedir("/api/usuarios/registro", "POST", {
+                nombre: els.regNombre.value.trim(), email,
+                telefono: normalizarTelefono(els.regTelefono.value),
+                password: els.regPassword.value,
+            });
+        } catch (err) { mostrarMensaje(err.message, "error"); return; }
         limpiarFormulario(els.registroForm);
         actualizarReglasPassword();
         mostrarPestana("login");
-        els.logEmail.value = usuario.email;
-        mostrarMensaje("¡Cuenta creada! Ahora inicia sesión con tu correo y contraseña.", "ok");
-        els.logPassword.focus();
+        els.logEmail.value = email;
+        mostrarMensaje("¡Cuenta creada! Ahora inicia sesión.", "ok");
     }
 
     /* Inicio de sesión */
-    function enviarLogin(event) {
+    async function enviarLogin(event) {
         event.preventDefault();
 
         const mEmail = validar.email(els.logEmail.value);
@@ -365,27 +281,17 @@
             return;
         }
 
-        const correo = els.logEmail.value.trim().toLowerCase();
-        const usuario = leerUsuarios().find((u) => u.email === correo);
-
-        if (!usuario || usuario.password !== els.logPassword.value) {
-            mostrarMensaje("Correo o contraseña incorrectos.", "error");
-            return;
-        }
-
-        /* [ADMIN] En el panel de administrador solo entran cuentas con rol admin */
-        if (estado.soloAdmin && usuario.rol !== "admin") {
-            mostrarMensaje("Esta cuenta no tiene permisos de administrador.", "error");
-            return;
-        }
-
         try {
-            localStorage.setItem(SESION_KEY, usuario.email);
-        } catch (err) {
-            mostrarMensaje("No se pudo iniciar la sesión. Revisa que el navegador permita almacenamiento.", "error");
-            return;
-        }
-
+            const r = await window.TBCApi.pedir("/api/usuarios/login", "POST", {
+                email: els.logEmail.value.trim().toLowerCase(),
+                password: els.logPassword.value,
+            });
+            if (estado.soloAdmin && r.usuario.rol !== "ADMIN") {
+                mostrarMensaje("Esta cuenta no es de administrador.", "error");
+                return;
+            }
+            localStorage.setItem(SESION_KEY, JSON.stringify(r));
+        } catch (err) { mostrarMensaje(err.message, "error"); return; }
         estado.autenticado = true;
         renderNavbar();
         modal.hide();
@@ -445,7 +351,7 @@
             [els.logPassword, validar.passwordLogin],
             [els.regNombre, validar.nombre],
             [els.regTelefono, validar.telefono],
-            [els.regEmail, validar.emailNuevo],
+            [els.regEmail, validar.email],
             [els.regPassword, validar.password],
         ];
         enVivo.forEach(([input, fn]) => {

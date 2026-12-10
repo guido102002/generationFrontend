@@ -58,16 +58,26 @@
     }
 
     /* ---------- Datos ---------- */
-    function leerReservas() {
+    let cache = [];
+    const leerReservas = () => cache;
+
+    async function cargar() {
         try {
-            const guardado = localStorage.getItem(RESERVAS_KEY);
-            if (!guardado) return [];
-            const datos = JSON.parse(guardado);
-            return Array.isArray(datos) ? datos : [];
-        } catch (err) {
-            console.error("No se pudieron leer las reservas:", err);
-            return [];
-        }
+            const [citas, detalles, usuarios, barberos, servicios] = await Promise.all(
+                ["citas", "detalle-citas", "usuarios", "barberos", "servicios"]
+                    .map((r) => window.TBCApi.pedir("/api/" + r)));
+            cache = citas.map((c) => {
+                const u = usuarios.find((x) => x.idUsuario === c.idUsuario) || {};
+                return {
+                    ...c,
+                    cliente: { nombre: u.nombre, correo: u.email, telefono: u.telefono },
+                    barbero: barberos.find((b) => b.idBarbero === c.idBarbero)?.nombre,
+                    servicios: detalles.filter((d) => d.idCita === c.idCita)
+                        .map((d) => servicios.find((s) => s.id === d.idServicio)).filter(Boolean),
+                };
+            });
+        } catch (err) { console.error(err); }
+        render();
     }
 
     /* Reservas válidas, filtradas por sede si hay filtro */
@@ -229,7 +239,7 @@
         if (event.key === RESERVAS_KEY || event.key === null) render();
     });
 
-    window.TBCCalendario = { render };
+    window.TBCCalendario = { render: cargar };
 
     document.addEventListener("DOMContentLoaded", render);
 })();

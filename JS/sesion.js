@@ -1,4 +1,4 @@
-const CLAVE = 'boleteria.token';
+/*const CLAVE = 'boleteria.token';
 
 export function guardarToken(token) {
     sessionStorage.setItem(CLAVE, token);
@@ -34,4 +34,4 @@ function leerDatos(token) {
     } catch {
         return null;
     }
-}
+}*/
