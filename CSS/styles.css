@@ -1684,6 +1684,24 @@ textarea:focus {
     outline: none;
 }
 
+/* Icono de inicio de sesión en la navbar (mismo estilo que el icono de usuario) */
+.inicio-navbar .nav-link.tbc-login-link {
+    color: var(--gold) !important;
+    font-size: 1.9rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem !important;
+    transition: var(--transition);
+}
+
+.inicio-navbar .nav-link.tbc-login-link:hover,
+.inicio-navbar .nav-link.tbc-login-link:focus-visible {
+    color: var(--gold-dark) !important;
+    transform: scale(1.08);
+    outline: none;
+}
+
 .tbc-user-menu {
     background: var(--card-surface);
     border: 1px solid var(--dark-grey);
