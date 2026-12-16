@@ -7,14 +7,14 @@
     const WHATSAPP_NUMERO = "573015047928";
 
     function escapeHTML(texto) {
-        return String(texto).replace(/[&<>"']/g, (c) => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;",
-        }[c]));
-    }
+    return String(texto).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+    }[c]));
+}
 
     function formatoPrecio(valor) {
         return "$" + new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Number(valor) || 0);
@@ -90,27 +90,30 @@
     /* [RESERVAS] Agrega una reserva a la lista. Evita duplicados exactos
        (mismo cliente, fecha, hora, sede y servicios), por ejemplo si se
        presiona "Confirmar reserva" dos veces seguidas. */
-    function guardarReserva(reserva) {
-        const firma = (r) =>
-            [
-                r.cliente && r.cliente.correo,
-                r.fecha,
-                r.hora,
-                r.sede,
-                (r.servicios || []).map((s) => s.nombre).sort().join("|"),
-            ].join("#");
-
-        const reservas = leerReservas();
-        if (reservas.some((r) => firma(r) === firma(reserva))) return false;
-
-        reservas.push(reserva);
-        try {
-            localStorage.setItem(RESERVAS_KEY, JSON.stringify(reservas));
-            return true;
-        } catch (err) {
-            console.error("No se pudo guardar la reserva:", err);
-            return false;
+    async function guardarReserva(r) {
+        const api = window.TBCApi;
+        const barberos = await api.pedir("/api/barberos?activo=true");
+        const catalogo = await api.pedir("/api/servicios");
+        const ids = r.servicios.map((s) => catalogo.find((c) => c.nombre === s.nombre));
+        if (ids.includes(undefined)) throw new Error("Un servicio ya no existe.");
+        let error = new Error("Barbero no disponible.");
+        for (const b of barberos.filter((x) => r.barbero === "Cualquiera" || x.nombre === r.barbero)) {
+            let cita;
+            try {
+                cita = await api.pedir("/api/citas", "POST", {
+                    idUsuario: window.TBCAuth.usuarioActivo().idUsuario,
+                    idBarbero: b.idBarbero, fecha: r.fecha, hora: r.hora, sede: r.sede,
+                    observacion: r.observacion, estado: "PENDIENTE", metodoPago: "EFECTIVO",
+                    total: ids.reduce((t, s) => t + Number(s.precio), 0),
+                });
+            } catch (e) { error = e; continue; }
+            for (const s of ids) {
+                await api.pedir("/api/detalle-citas", "POST",
+                    { idCita: cita.idCita, idServicio: s.id, precioUnitario: s.precio });
+            }
+            return;
         }
+        throw error;
     }
 
     /* Busca precio, duración y sede de un servicio en los datos o en el catálogo visible */
@@ -634,7 +637,7 @@
 
         /* Confirmar reserva */
         if (els.form) {
-            els.form.addEventListener("submit", (event) => {
+            els.form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 event.stopPropagation();
 
@@ -681,24 +684,15 @@
                         : null;
                 const serviciosReserva = serviciosEnriquecidos(carrito);
 
-                guardarReserva({
-                    id: Date.now(),
-                    fecha: datos.fecha,
-                    hora: datos.hora,
-                    sede: datos.sede,
-                    barbero: datos.barbero || "Cualquiera",
-                    servicios: serviciosReserva,
-                    total: serviciosReserva.reduce((suma, s) => suma + (Number(s.precio) || 0), 0),
-                    duracion: serviciosReserva.reduce((suma, s) => suma + (Number(s.duracion) || 0), 0),
-                    cliente: {
-                        nombre: (sesion && sesion.nombre) || datos.nombre || "",
-                        correo: (sesion && sesion.email) || datos.correo || "",
-                        telefono: (sesion && sesion.telefono) || "",
-                    },
-                    observacion: datos.observacion,
-                    estado: "confirmada",
-                    creadaEn: new Date().toISOString(),
-                });
+                try {
+                    await guardarReserva({ ...datos, servicios: serviciosReserva });
+                } catch (e) {
+                    mostrarAviso(e.message, "warning");
+                    return;
+                }
+
+                const nombreCliente = (sesion && sesion.nombre) || datos.nombre;
+                const correoCliente = (sesion && sesion.email) || datos.correo;
 
                 const horaTexto =
                     els.hora && els.hora.selectedIndex >= 0
@@ -714,8 +708,8 @@
                     `Fecha: ${formatearFecha(datos.fecha)}`,
                     `Hora: ${horaTexto}`,
                     `Barbero: ${datos.barbero || "Cualquiera"}`,
-                    `Nombre: ${datos.nombre}`,
-                    `Correo: ${datos.correo}`,
+                    `Nombre: ${nombreCliente}`,
+                    `Correo: ${correoCliente}`,
                     `Observaciones: ${datos.observacion || "Ninguna"}`,
                 ].join("\n");
 
@@ -726,7 +720,7 @@
                         ${escapeHTML(nombresTexto || "Servicio")} · ${escapeHTML(
                         formatearFecha(datos.fecha)
                     )} · ${escapeHTML(horaTexto)}<br>
-                        Te contactaremos a <strong>${escapeHTML(datos.correo)}</strong>.
+                        Te contactaremos a <strong>${escapeHTML(correoCliente)}</strong>.
                         ${
                             datos.observacion
                                 ? `<br><small>Observaciones: ${escapeHTML(

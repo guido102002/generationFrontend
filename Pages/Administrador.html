@@ -51,6 +51,7 @@
                 <li><a href="../index.html"><i class="bi bi-house-door"></i> Inicio</a></li>
                 <li><a href="#servicios" class="active" data-vista="servicios" aria-current="page"><i class="bi bi-scissors"></i> Servicios</a></li>
                 <li><a href="#calendario" data-vista="calendario"><i class="bi bi-calendar3"></i> Calendario</a></li>
+                <li><a href="#barberos" data-vista="barberos"><i class="bi bi-person-badge"></i> Barberos</a></li>
             </ul>
         </aside>
 
@@ -235,6 +236,102 @@
                     </div>
                 </div>
             </div>
+                        <!-- ==================== VISTA: BARBEROS ==================== -->
+            <div id="vista-barberos" hidden>
+                <header class="admin-topbar">
+                    <div>
+                        <h1>Gestión de barberos</h1>
+                        <p>Agrega, edita o elimina los barberos. Los cambios se ven en "Sobre Nosotros".</p>
+                    </div>
+                </header>
+
+                <div id="brb-error-servidor" class="alert alert-danger d-none" role="alert"></div>
+
+                <div class="row g-4">
+
+                    <!-- FORMULARIO (Crear / Editar) -->
+                    <div class="col-xl-4 col-lg-5">
+                        <section class="admin-card h-100" aria-labelledby="brb-form-title">
+                            <h2 id="brb-form-title">Agregar nuevo barbero</h2>
+
+                            <form id="barbero-form" novalidate>
+                                <input type="hidden" id="brb-id">
+
+                                <div class="mb-2">
+                                    <label for="brb-nombre" class="form-label">Nombre completo</label>
+                                    <input type="text" id="brb-nombre" class="form-control" maxlength="100" placeholder="Ej. Carlos Ruiz">
+                                    <small class="field-error" data-for="nombre"></small>
+                                </div>
+
+                                <div class="mb-2">
+                                    <label for="brb-especialidad" class="form-label">Especialidad</label>
+                                    <input type="text" id="brb-especialidad" class="form-control" maxlength="150" placeholder="Ej. Fades y diseños">
+                                    <small class="field-error" data-for="especialidad"></small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label d-block">Foto</label>
+                                    <label for="brb-imagen" class="image-drop" title="Haz clic para subir una foto">
+                                        <i class="bi bi-person-bounding-box" id="brb-image-placeholder"></i>
+                                        <img id="brb-image-preview" alt="Vista previa de la foto" hidden>
+                                    </label>
+                                    <input type="file" id="brb-imagen" accept="image/png,image/jpeg,image/webp" hidden>
+                                    <small class="field-error" data-for="imagen"></small>
+                                    <button type="button" class="btn btn-link btn-sm p-0 mt-1" id="btn-brb-quitar-imagen" hidden
+                                        style="color:var(--grey);font-size:0.8rem;">Quitar foto</button>
+                                </div>
+
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="brb-activo" checked>
+                                    <label class="form-check-label" for="brb-activo">Disponible para los clientes</label>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-gold" id="btn-brb-guardar">
+                                        <i class="bi bi-save me-1"></i>Guardar barbero
+                                    </button>
+                                    <button type="button" class="btn btn-outline-gold" id="btn-brb-cancelar" hidden>
+                                        Cancelar edición
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+
+                    <!-- LISTA DE BARBEROS -->
+                    <div class="col-xl-8 col-lg-7">
+                        <section class="admin-card h-100" aria-labelledby="brb-lista-title">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                                <h2 id="brb-lista-title" class="mb-0">
+                                    Lista de barberos
+                                    <small style="font-size:0.75rem;color:var(--grey);font-weight:400;">(<span id="brb-total">0</span>)</small>
+                                </h2>
+                                <div class="search-box">
+                                    <i class="bi bi-search"></i>
+                                    <input type="search" id="brb-buscador" class="form-control" placeholder="Buscar por nombre o especialidad" aria-label="Buscar barberos">
+                                </div>
+                            </div>
+
+                            <div class="admin-table-wrap">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">ID</th>
+                                            <th scope="col">Foto</th>
+                                            <th scope="col">Barbero</th>
+                                            <th scope="col">Estado</th>
+                                            <th scope="col">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-barberos">
+                                        <!-- Las filas las genera admin-barberos.js -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
 
         </main>
     </div>
@@ -259,15 +356,38 @@
             </div>
         </div>
     </div>
+        <!-- MODAL: CONFIRMAR ELIMINACIÓN DE BARBERO -->
+    <div class="modal fade" id="modal-eliminar-barbero" tabindex="-1" aria-labelledby="modal-eliminar-barbero-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-eliminar-barbero-title">Eliminar barbero</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    ¿Seguro que quieres eliminar a <strong id="modal-eliminar-barbero-nombre"></strong>? Esta acción no se puede deshacer.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-gold btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="btn-confirmar-eliminar-barbero">
+                        <i class="bi bi-trash me-1"></i>Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast de mensajes -->
     <div class="admin-toast" id="admin-toast" role="status" aria-live="polite"></div>
 
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../JS/api.js"></script>
     <script src="../JS/auth.js"></script>
     <script src="../JS/calendario.js"></script>
     <script src="../JS/admin.js"></script>
+    <script src="../JS/barberos-api.js"></script>
+    <script src="../JS/admin-barberos.js"></script>
     <script src="../JS/admin-acceso.js"></script>
 </body>
 </html>

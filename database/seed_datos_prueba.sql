@@ -13,15 +13,15 @@ TRUNCATE TABLE public.detalle_citas, public.citas, public.servicios, public.barb
 
 -- ---------------------------------------------------------------------------
 -- USUARIOS
--- El backend todavía no usa cifrado de contraseñas, así que van en texto plano.
+-- El backend todavía usa cifrado de contraseñas, así que estan cifradas con BCrypt.
 -- Admin: admin@tripsbarber.com / Admin2026  (mismas credenciales del frontend)
 -- ---------------------------------------------------------------------------
 INSERT INTO public.usuarios (id_usuario, nombre, email, telefono, password, rol) VALUES
-    (1, 'Administrador',      'admin@tripsbarber.com',   '3015047928', 'Admin2026', 'ADMIN'),
-    (2, 'Juan Pérez',         'juan.perez@example.com',  '3105551001', '123456',    'CLIENTE'),
-    (3, 'María Gómez',        'maria.gomez@example.com', '3105551002', '123456',    'CLIENTE'),
-    (4, 'Carlos Ruiz',        'carlos.ruiz@example.com', '3105551003', '123456',    'CLIENTE'),
-    (5, 'Laura Díaz',         'laura.diaz@example.com',  '3105551004', '123456',    'CLIENTE');
+    (1, 'Administrador',      'admin@tripsbarber.com',   '3015047928', '$2a$10$Hn0sGXPxeyq5bOzt8mJeluQwwYU3VLj20nW9AXP.JGNptZtFCHig.', 'ADMIN'),
+    (2, 'Juan Pérez',         'juan.perez@example.com',  '3105551001', '$2a$10$7ULr6gDhnZ/RF.7JI0NeEOHXQIQE5PJ14.SfCwyMx2gRRxzTUdQp6',    'CLIENTE'),
+    (3, 'María Gómez',        'maria.gomez@example.com', '3105551002', '$2a$10$7ULr6gDhnZ/RF.7JI0NeEOHXQIQE5PJ14.SfCwyMx2gRRxzTUdQp6',    'CLIENTE'),
+    (4, 'Carlos Ruiz',        'carlos.ruiz@example.com', '3105551003', '$2a$10$7ULr6gDhnZ/RF.7JI0NeEOHXQIQE5PJ14.SfCwyMx2gRRxzTUdQp6',    'CLIENTE'),
+    (5, 'Laura Díaz',         'laura.diaz@example.com',  '3105551004', '$2a$10$7ULr6gDhnZ/RF.7JI0NeEOHXQIQE5PJ14.SfCwyMx2gRRxzTUdQp6',    'CLIENTE');
 
 -- ---------------------------------------------------------------------------
 -- BARBEROS

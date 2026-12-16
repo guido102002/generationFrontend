@@ -1,15 +1,14 @@
 /* =========================================================
    admin.js — Panel de administrador (Trips Barber Club)
-   CRUD de servicios con persistencia en localStorage.
+   CRUD de servicios contra el backend (/api/servicios).
+   La BD manda; localStorage solo guarda una copia (api.js).
    ========================================================= */
 
 /* ---------- Configuración ---------- */
-const STORAGE_KEY = "tbc_servicios";
-
 const MAX_IMG_BYTES = 3 * 1024 * 1024; // 3 MB antes de comprimir
 const IMG_MAX_SIDE = 480; // lado máximo al comprimir (px)
 
-/* Servicios de ejemplo (los mismos de index.html) */
+/* Servicios de ejemplo (se envían a la BD con "Restaurar ejemplos") */
 const SERVICIOS_EJEMPLO = [
   { id: 1, nombre: "Corte clásico", tipo: "Corte", sede: "Sede Country Club", duracion: 45, precio: 35000, imagen: "../img/corte-clasico.jpg" },
   { id: 2, nombre: "Afeitado premium", tipo: "Barba", sede: "Sede Chapinero", duracion: 30, precio: 25000, imagen: "../img/afeitado-premium.webp" },
@@ -59,7 +58,7 @@ let toastTimer = null;
    UTILIDADES
    ========================================================= */
 function escapeHTML(texto) {
-  return String(texto).replace(/[&<>"']/g, (c) => ({
+  return String(texto ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
 }
@@ -69,11 +68,7 @@ function formatoPrecio(valor) {
     style: "currency",
     currency: "COP",
     maximumFractionDigits: 0,
-  }).format(valor);
-}
-
-function siguienteId() {
-  return servicios.length ? Math.max(...servicios.map((s) => s.id)) + 1 : 1;
+  }).format(Number(valor) || 0);
 }
 
 function mostrarToast(mensaje, tipo = "ok") {
@@ -84,33 +79,35 @@ function mostrarToast(mensaje, tipo = "ok") {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
 
-/* =========================================================
-   PERSISTENCIA (localStorage)
-   ========================================================= */
-function cargarServicios() {
-  try {
-    const guardado = localStorage.getItem(STORAGE_KEY);
-    if (guardado === null) {
-      servicios = structuredClone(SERVICIOS_EJEMPLO);
-      guardarServicios();
-    } else {
-      const datos = JSON.parse(guardado);
-      servicios = Array.isArray(datos) ? datos : [];
-    }
-  } catch (err) {
-    console.error("No se pudo leer localStorage:", err);
-    servicios = structuredClone(SERVICIOS_EJEMPLO);
-  }
+function mensajeError(err) {
+  return Object.values(err.errores || {})[0] || err.message;
 }
 
-function guardarServicios() {
+/* =========================================================
+   BACKEND
+   ========================================================= */
+async function cargarServicios() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(servicios));
+    servicios = await window.TBCApi.syncServicios();
+  } catch (err) {
+    mostrarToast(err.message, "error");
+  }
+  renderTabla();
+}
+
+async function guardar(ruta, metodo, datos, mensaje) {
+  btnGuardar.disabled = true;
+  try {
+    await window.TBCApi.pedir(ruta, metodo, datos);
+    resetFormulario();
+    await cargarServicios();
+    mostrarToast(mensaje);
     return true;
   } catch (err) {
-    console.error("No se pudo guardar:", err);
-    mostrarToast("No se pudo guardar. Prueba con una imagen más liviana.", "error");
+    mostrarToast(mensajeError(err), "error");
     return false;
+  } finally {
+    btnGuardar.disabled = false;
   }
 }
 
@@ -121,7 +118,7 @@ function renderTabla() {
   const filtro = buscador.value.trim().toLowerCase();
 
   const lista = servicios.filter((s) =>
-    [s.nombre, s.tipo, s.sede].some((campo) => String(campo).toLowerCase().includes(filtro))
+    [s.nombre, s.tipo, s.sede].some((campo) => String(campo ?? "").toLowerCase().includes(filtro))
   );
 
   totalEl.textContent = servicios.length;
@@ -142,21 +139,21 @@ function renderTabla() {
 
     return `
       <tr class="${editando ? "row-editing" : ""}">
-        <td>${s.id}</td>
+        <td>${escapeHTML(s.id)}</td>
         <td>${miniatura}</td>
         <td>
           <strong>${escapeHTML(s.nombre)}</strong><br>
           <small style="color:var(--grey)">${escapeHTML(s.tipo)}</small>
         </td>
         <td><span class="badge-sede">${escapeHTML(s.sede)}</span></td>
-        <td>${s.duracion} min</td>
+        <td>${escapeHTML(s.duracion)} min</td>
         <td>${formatoPrecio(s.precio)}</td>
         <td>
           <div class="cell-actions">
-            <button type="button" class="btn-admin-edit" data-action="editar" data-id="${s.id}">
+            <button type="button" class="btn-admin-edit" data-action="editar" data-id="${escapeHTML(s.id)}">
               <i class="bi bi-pencil-square"></i> Editar
             </button>
-            <button type="button" class="btn-admin-delete" data-action="eliminar" data-id="${s.id}">
+            <button type="button" class="btn-admin-delete" data-action="eliminar" data-id="${escapeHTML(s.id)}">
               <i class="bi bi-trash"></i> Eliminar
             </button>
           </div>
@@ -288,29 +285,9 @@ form.addEventListener("submit", (e) => {
     imagen: imagenActual,
   };
 
-  const editando = fId.value !== "";
-
-  if (editando) {
-    const indice = servicios.findIndex((s) => s.id === Number(fId.value));
-    if (indice === -1) return;
-    const anterior = servicios[indice];
-    servicios[indice] = { ...anterior, ...datos };
-    if (!guardarServicios()) {
-      servicios[indice] = anterior; // revierte si falló el guardado
-      return;
-    }
-    mostrarToast("Servicio actualizado.");
-  } else {
-    const nuevo = { id: siguienteId(), ...datos };
-    servicios.push(nuevo);
-    if (!guardarServicios()) {
-      servicios.pop();
-      return;
-    }
-    mostrarToast("Servicio creado.");
-  }
-
-  resetFormulario();
+  const id = fId.value;
+  guardar(id ? `/api/servicios/${id}` : "/api/servicios", id ? "PUT" : "POST",
+    datos, id ? "Servicio actualizado." : "Servicio creado.");
 });
 
 /* =========================================================
@@ -367,7 +344,9 @@ btnQuitarImagen.addEventListener("click", () => {
   mostrarImagen("");
 });
 
-
+/* =========================================================
+   ELIMINAR
+   ========================================================= */
 function pedirEliminar(id) {
   const servicio = servicios.find((s) => s.id === id);
   if (!servicio) return;
@@ -376,33 +355,44 @@ function pedirEliminar(id) {
   modalEliminar.show();
 }
 
-btnConfirmarEliminar.addEventListener("click", () => {
+btnConfirmarEliminar.addEventListener("click", async () => {
   if (idAEliminar === null) return;
-
-  const copia = [...servicios];
-  servicios = servicios.filter((s) => s.id !== idAEliminar);
-
-  if (!guardarServicios()) {
-    servicios = copia;
-  } else {
-    if (fId.value === String(idAEliminar)) resetFormulario();
-    mostrarToast("Servicio eliminado.");
-  }
-
+  btnConfirmarEliminar.disabled = true;
+  await guardar(`/api/servicios/${idAEliminar}`, "DELETE", null, "Servicio eliminado.");
+  btnConfirmarEliminar.disabled = false;
   idAEliminar = null;
   modalEliminar.hide();
-  renderTabla();
 });
 
+/* =========================================================
+   RESTAURAR EJEMPLOS (solo agrega los que no existen en la BD)
+   ========================================================= */
+btnRestaurar.addEventListener("click", async () => {
+  const faltantes = SERVICIOS_EJEMPLO.filter(
+    (ej) => !servicios.some((s) => s.nombre === ej.nombre)
+  );
 
-btnRestaurar.addEventListener("click", () => {
-  if (!confirm("Esto reemplazará todos los servicios por los de ejemplo. ¿Continuar?")) return;
-  servicios = structuredClone(SERVICIOS_EJEMPLO);
-  guardarServicios();
-  resetFormulario();
-  mostrarToast("Servicios de ejemplo restaurados.");
+  if (faltantes.length === 0) {
+    mostrarToast("Los servicios de ejemplo ya están en la base de datos.");
+    return;
+  }
+  if (!confirm(`Se agregarán ${faltantes.length} servicios de ejemplo. ¿Continuar?`)) return;
+
+  btnRestaurar.disabled = true;
+  let creados = 0;
+  try {
+    for (const { id, ...s } of faltantes) {
+      await window.TBCApi.pedir("/api/servicios", "POST", s);
+      creados++;
+    }
+    mostrarToast(`${creados} servicios de ejemplo agregados.`);
+  } catch (err) {
+    mostrarToast(`Se agregaron ${creados}. Error: ${mensajeError(err)}`, "error");
+  } finally {
+    btnRestaurar.disabled = false;
+    resetFormulario();
+    await cargarServicios();
+  }
 });
-
 
 cargarServicios();
-renderTabla();

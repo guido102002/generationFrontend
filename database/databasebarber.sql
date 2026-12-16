@@ -164,7 +164,8 @@ CREATE TABLE public.servicios (
     tipo character varying(50) NOT NULL,
     duracion_minutos integer NOT NULL,
     precio numeric(10,2) NOT NULL,
-    imagen text
+    imagen text,
+    sede character varying(100)
 );
 
 
@@ -341,8 +342,8 @@ COPY public.servicios (id_servicio, nombre, tipo, duracion_minutos, precio, imag
 --
 
 COPY public.usuarios (id_usuario, nombre, email, telefono, password, rol, fecha_registro) FROM stdin;
-1	Administrador Trips	admin@tripsbarber.com	3015047928	Admin123!	ADMIN	2026-11-26 11:21:51.330242
-2	Angie Fuentes	angie@correo.com	3001234567	Cliente123!	CLIENTE	2026-11-26 11:21:51.330242
+1	Administrador Trips	admin@tripsbarber.com	3015047928	$2a$10$VMrtso/iOzk3vlGqZnBYa.tPePD6TDx2AzVYQB.0bw.W77QZ9qGC.	ADMIN	2026-11-26 11:21:51.330242
+2	Angie Fuentes	angie@correo.com	3001234567	$2a$10$RrnAIRyELArD3BEEVfd51e55NY8eGU539kr68guec26963PESM4TC	CLIENTE	2026-11-26 11:21:51.330242
 \.
 
 
