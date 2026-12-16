@@ -90,7 +90,7 @@
         } else if (window.TBCAuth.haySesion()) {
             pedirAcceso("Tu cuenta no tiene permisos de administrador. Inicia sesión con una cuenta de administrador.");
         } else {
-            pedirAcceso("Acceso restringido. Inicia sesión con tu cuenta de administrador.");
+            pedirAcceso();
         }
     }
 
