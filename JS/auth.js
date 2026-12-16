@@ -433,42 +433,88 @@
         renderNavbar();
     }
 
+    function limpiarNavbarUsuario() {
+        const item = document.getElementById("tbc-user-item");
+        if (!item) return;
+
+        /* Si el ítem se creó aparte, se elimina completo */
+        if (item.dataset.dinamico === "1") {
+            item.remove();
+            return;
+        }
+
+        /* Si es el ítem del enlace de login, se restaura */
+        item.querySelectorAll(".tbc-user-btn, .tbc-user-menu").forEach((n) => n.remove());
+        item.classList.remove("dropdown", "tbc-user");
+        item.removeAttribute("id");
+        const link = item.querySelector(".tbc-login-link");
+        if (link) link.classList.remove("d-none");
+    }
+
     function renderNavbar() {
-        const anterior = document.getElementById("tbc-user-item");
-        if (anterior) anterior.remove();
+        limpiarNavbarUsuario();
 
         const lista = document.querySelector(".custom-navbar .navbar-nav");
         const usuario = usuarioActivo();
         if (!lista || !usuario) return;
 
-        const item = document.createElement("li");
-        item.className = "nav-item dropdown tbc-user";
-        item.id = "tbc-user-item";
-        item.innerHTML = `
-            <button type="button" class="tbc-user-btn" data-bs-toggle="dropdown"
-                    data-bs-auto-close="true" aria-expanded="false" aria-label="Mi cuenta">
-                <i class="bi bi-person-circle"></i>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end tbc-user-menu" data-bs-theme="dark">
-                <div class="tbc-user-info">
-                    <i class="bi bi-person-circle tbc-user-avatar"></i>
-                    <div class="tbc-user-datos">
-                        <strong class="tbc-user-nombre"></strong>
-                        <span class="tbc-user-correo"></span>
-                    </div>
-                </div>
-                <hr class="dropdown-divider">
-                <button type="button" class="dropdown-item tbc-user-salir">
-                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión
+        const linkLogin = lista.querySelector(".tbc-login-link");
+        let item = linkLogin ? linkLogin.closest(".nav-item") : null;
+
+        /* Con sesión activa, el mismo icono de login se convierte en el menú de usuario */
+        if (item) {
+            item.classList.add("dropdown", "tbc-user");
+            item.id = "tbc-user-item";
+            linkLogin.classList.add("d-none");
+            item.insertAdjacentHTML("beforeend", `
+                <button type="button" class="tbc-user-btn" data-bs-toggle="dropdown"
+                        data-bs-auto-close="true" aria-expanded="false" aria-label="Mi cuenta">
+                    <i class="bi bi-person-circle"></i>
                 </button>
-            </div>`;
+                <div class="dropdown-menu dropdown-menu-end tbc-user-menu" data-bs-theme="dark">
+                    <div class="tbc-user-info">
+                        <i class="bi bi-person-circle tbc-user-avatar"></i>
+                        <div class="tbc-user-datos">
+                            <strong class="tbc-user-nombre"></strong>
+                            <span class="tbc-user-correo"></span>
+                        </div>
+                    </div>
+                    <hr class="dropdown-divider">
+                    <button type="button" class="dropdown-item tbc-user-salir">
+                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión
+                    </button>
+                </div>`);
+        } else {
+            const nuevo = document.createElement("li");
+            nuevo.className = "nav-item dropdown tbc-user";
+            nuevo.id = "tbc-user-item";
+            nuevo.dataset.dinamico = "1";
+            nuevo.innerHTML = `
+                <button type="button" class="tbc-user-btn" data-bs-toggle="dropdown"
+                        data-bs-auto-close="true" aria-expanded="false" aria-label="Mi cuenta">
+                    <i class="bi bi-person-circle"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end tbc-user-menu" data-bs-theme="dark">
+                    <div class="tbc-user-info">
+                        <i class="bi bi-person-circle tbc-user-avatar"></i>
+                        <div class="tbc-user-datos">
+                            <strong class="tbc-user-nombre"></strong>
+                            <span class="tbc-user-correo"></span>
+                        </div>
+                    </div>
+                    <hr class="dropdown-divider">
+                    <button type="button" class="dropdown-item tbc-user-salir">
+                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión
+                    </button>
+                </div>`;
+            item = nuevo;
+            lista.appendChild(nuevo);
+        }
 
         /* textContent evita inyectar HTML con datos del usuario */
         item.querySelector(".tbc-user-nombre").textContent = usuario.nombre;
         item.querySelector(".tbc-user-correo").textContent = usuario.email;
         item.querySelector(".tbc-user-salir").addEventListener("click", cerrarSesion);
-
-        lista.appendChild(item);
     }
 
     /* Si la sesión cambia en otra pestaña, la navbar se actualiza */
